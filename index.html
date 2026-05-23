@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🌌 弘光科大校園導覽解說與評量系統 — Premium Edition</title>
+  
+  <!-- Premium Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700;800&family=Noto+Sans+TC:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+  
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- Custom CSS stylesheet -->
+  <link rel="stylesheet" href="style.css">
+  
+  <!-- Firebase SDK (Compat Version for Vanilla Scripting) -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+</head>
+<body>
+  <!-- Animated Background Glows -->
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+  
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="logo">
+        <i class="fa-solid fa-graduation-cap icon-glow"></i>
+        <h1>弘光科大校園導覽系統</h1>
+      </div>
+      <p class="subtitle">互動式解說學習 ✕ 情境式檢定評量 ✕ 雲端數據庫</p>
+      
+      <!-- Top actions (Admin access) -->
+      <div class="top-actions">
+        <button id="btn-admin-gate" class="btn-icon-admin" title="進入教師數據後台">
+          <i class="fa-solid fa-gears"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Navigation Tabs -->
+    <nav class="app-nav" id="main-nav">
+      <button class="nav-item active" data-tab="tab-login" id="nav-login">
+        <i class="fa-solid fa-user-pen"></i> 學生註冊
+      </button>
+      <button class="nav-item disabled" data-tab="tab-map" id="nav-map" disabled>
+        <i class="fa-solid fa-map-location-dot"></i> 互動學習
+      </button>
+      <button class="nav-item disabled" data-tab="tab-test" id="nav-test" disabled>
+        <i class="fa-solid fa-file-signature"></i> 解說評量
+      </button>
+      <button class="nav-item hidden" data-tab="tab-admin" id="nav-admin">
+        <i class="fa-solid fa-chart-line"></i> 後台數據
+      </button>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="app-main">
+      <!-- Tab 1: Student Login -->
+      <section id="tab-login" class="tab-content active">
+        <div class="glass-card max-width-600 centered">
+          <div class="card-header">
+            <h2><i class="fa-solid fa-id-card text-glow-green"></i> 導覽員註冊登入</h2>
+            <p class="card-desc">請填寫您的基本學習資料。系統將以此紀錄您的學習歷程、地標研讀進度以及導覽評量成績。</p>
+          </div>
+          
+          <form id="login-form" class="student-form">
+            <div class="form-group">
+              <label for="student-name"><i class="fa-solid fa-user"></i> 姓名</label>
+              <input type="text" id="student-name" placeholder="請輸入姓名 (例如：王大明)" required>
+            </div>
+            
+            <div class="form-group">
+              <label for="student-id"><i class="fa-solid fa-address-card"></i> 學號</label>
+              <input type="text" id="student-id" placeholder="請輸入學號 (例如：11200123)" required>
+            </div>
+            
+            <div class="form-group">
+              <label for="student-class"><i class="fa-solid fa-users"></i> 班級 / 科系</label>
+              <input type="text" id="student-class" placeholder="請輸入科系班級 (例如：餐旅系一甲)" required>
+            </div>
+            
+            <div class="privacy-agreement">
+              <input type="checkbox" id="privacy-agree" required>
+              <label for="privacy-agree">我同意本系統將我的導覽學習時數、進度與評分數據儲存於 Firebase 雲端資料庫以供學習評鑑之用。</label>
+            </div>
+            
+            <button type="submit" class="btn-primary btn-block">
+              <i class="fa-solid fa-circle-play"></i> 進入校園導覽系統
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Tab 2: Interactive Learning Map -->
+      <section id="tab-map" class="tab-content">
+        <div class="learning-layout">
+          <!-- Left side: Building map grid -->
+          <div class="map-section">
+            <div class="glass-card">
+              <div class="card-header-horizontal">
+                <div>
+                  <h2><i class="fa-solid fa-map text-glow-green"></i> 弘光校園導覽地圖</h2>
+                  <p class="card-desc">點選下方校園大樓，閱讀該地標的歷史文史與解說要點，並完成互動字卡練習。</p>
+                </div>
+                <div class="progress-container-global">
+                  <span>學習進度：</span>
+                  <strong id="global-progress-txt">0 / 5</strong>
+                  <div class="progress-bar-bg">
+                    <div class="progress-bar-fill" id="global-progress-bar" style="width: 0%"></div>
+                  </div>
+                </div>
+              </div>
+              
+              <!-- Virtual isometric building grid -->
+              <div class="building-grid">
+                <!-- Card 1: A棟 -->
+                <div class="building-card" data-building="A">
+                  <div class="building-icon-wrapper">
+                    <i class="fa-solid fa-building-columns"></i>
+                    <span class="status-badge"><i class="fa-solid fa-circle-check"></i></span>
+                  </div>
+                  <div class="building-info">
+                    <span class="building-id">A棟</span>
+                    <h3>行政大樓</h3>
+                  </div>
+                </div>
+                
+                <!-- Card 2: E棟 -->
+                <div class="building-card" data-building="E">
+                  <div class="building-icon-wrapper">
+                    <i class="fa-solid fa-hospital-user"></i>
+                    <span class="status-badge"><i class="fa-solid fa-circle-check"></i></span>
+                  </div>
+                  <div class="building-info">
+                    <span class="building-id">E棟</span>
+                    <h3>護理大樓</h3>
+                  </div>
+                </div>
+                
+                <!-- Card 3: P棟 -->
+                <div class="building-card" data-building="P">
+                  <div class="building-icon-wrapper">
+                    <i class="fa-solid fa-utensils"></i>
+                    <span class="status-badge"><i class="fa-solid fa-circle-check"></i></span>
+                  </div>
+                  <div class="building-info">
+                    <span class="building-id">P棟</span>
+                    <h3>綜合大樓 (實習餐館)</h3>
+                  </div>
+                </div>
+                
+                <!-- Card 4: G棟 -->
+                <div class="building-card" data-building="G">
+                  <div class="building-icon-wrapper">
+                    <i class="fa-solid fa-book-open-reader"></i>
+                    <span class="status-badge"><i class="fa-solid fa-circle-check"></i></span>
+                  </div>
+                  <div class="building-info">
+                    <span class="building-id">G棟</span>
+                    <h3>圖書資訊大樓</h3>
+                  </div>
+                </div>
+                
+                <!-- Card 5: L棟 -->
+                <div class="building-card" data-building="L">
+                  <div class="building-icon-wrapper">
+                    <i class="fa-solid fa-people-roof"></i>
+                    <span class="status-badge"><i class="fa-solid fa-circle-check"></i></span>
+                  </div>
+                  <div class="building-info">
+                    <span class="building-id">L棟</span>
+                    <h3>生活應用大樓</h3>
+                  </div>
+                </div>
+              </div>
+              
+              <!-- Navigation callout -->
+              <div class="map-hint">
+                <i class="fa-solid fa-circle-info text-glow-blue"></i>
+                <span>研讀至少 <strong>3 個景點</strong> 後，即可解鎖「解說評量」大考！建議全部研讀完畢再進行檢定！</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right side: Selected Building Detail view -->
+          <div class="detail-section" id="building-detail-panel">
+            <div class="glass-card detail-card empty-state" id="building-empty-state">
+              <i class="fa-regular fa-hand-point-left bounce-x"></i>
+              <h3>請從左側點選地標大樓開始學習</h3>
+              <p>點選地標後，此處將會顯示詳細的建物解說稿、AI 校園場景示意圖以及互動問答卡片。</p>
+            </div>
+
+            <!-- Active content view -->
+            <div class="glass-card detail-card hidden" id="building-active-state">
+              <div class="detail-img-container">
+                <img id="detail-img" src="" alt="地標景觀">
+                <div class="building-tag" id="detail-tag">A棟</div>
+              </div>
+              
+              <div class="detail-header">
+                <h2 id="detail-title">行政大樓</h2>
+                <button id="btn-play-audio" class="btn-secondary btn-audio">
+                  <i class="fa-solid fa-volume-high"></i> 播放語音解說
+                </button>
+              </div>
+
+              <div class="detail-tabs">
+                <button class="detail-tab-btn active" data-detail-tab="script">導覽解說稿</button>
+                <button class="detail-tab-btn" data-detail-tab="practice">互動自卡練習</button>
+              </div>
+
+              <!-- Sub-tab 1: Script -->
+              <div class="detail-tab-content active" id="detail-tab-script">
+                <div class="script-box">
+                  <h3><i class="fa-solid fa-scroll text-glow-green"></i> 導覽員參考台詞：</h3>
+                  <p id="detail-script-text">行政大樓位於學校的大門入口處...</p>
+                  
+                  <div class="key-points">
+                    <h4>💡 導覽解說重點：</h4>
+                    <ul id="detail-points-list">
+                      <li>重點一</li>
+                      <li>重點二</li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Sub-tab 2: Flashcards Practice -->
+              <div class="detail-tab-content" id="detail-tab-practice">
+                <div class="practice-box">
+                  <p class="practice-desc">請點擊卡片翻面，確認是否已熟記該地標的解說細節：</p>
+                  
+                  <div class="flashcard" id="flashcard-element">
+                    <div class="flashcard-inner">
+                      <div class="flashcard-front">
+                        <span class="card-num">問題 1</span>
+                        <p id="flashcard-question">問題內容</p>
+                        <span class="card-hint"><i class="fa-solid fa-rotate"></i> 點擊翻看答案</span>
+                      </div>
+                      <div class="flashcard-back">
+                        <span class="card-num">答案</span>
+                        <p id="flashcard-answer">答案內容</p>
+                        <span class="card-hint"><i class="fa-solid fa-rotate"></i> 點擊查看問題</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="flashcard-controls">
+                    <button id="btn-prev-card" class="btn-secondary"><i class="fa-solid fa-arrow-left"></i> 上一題</button>
+                    <span id="flashcard-index">1 / 3</span>
+                    <button id="btn-next-card" class="btn-secondary">下一題 <i class="fa-solid fa-arrow-right"></i></button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Mark complete action -->
+              <div class="detail-footer">
+                <button id="btn-complete-building" class="btn-primary btn-block">
+                  <i class="fa-solid fa-check-double"></i> 標記為已研讀完畢
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 3: Assessment -->
+      <section id="tab-test" class="tab-content">
+        <!-- Part A: Pre-test warning and confirmation -->
+        <div class="glass-card max-width-600 centered" id="test-intro-panel">
+          <div class="card-header">
+            <h2><i class="fa-solid fa-clipboard-question text-glow-green"></i> 弘光導覽員檢定評量</h2>
+            <p class="card-desc">恭喜您完成地標研讀！本檢定將測試您對弘光校園景點歷史、解說知識與情境應對的熟稔度。</p>
+          </div>
+          
+          <div class="test-rules">
+            <h3>📝 檢定規範說明：</h3>
+            <ul>
+              <li><i class="fa-solid fa-circle-question"></i> **題目數量**：隨機抽選 10 題選擇題。</li>
+              <li><i class="fa-solid fa-star"></i> **通過標準**：達 60 分 (含) 以上即核發合格導覽員證書。</li>
+              <li><i class="fa-solid fa-rotate-left"></i> **補考機制**：未通過者可重複研讀並重新進行挑戰。</li>
+              <li><i class="fa-solid fa-cloud-arrow-up"></i> **雲端同步**：測驗結果將即時記錄至您的學生資料中。</li>
+            </ul>
+          </div>
+          
+          <button id="btn-start-test" class="btn-primary btn-block">
+            <i class="fa-solid fa-graduation-cap"></i> 開始檢定評量
+          </button>
+        </div>
+
+        <!-- Part B: Active test interface -->
+        <div class="glass-card max-width-800 centered hidden" id="test-active-panel">
+          <div class="test-header">
+            <div class="test-progress-info">
+              <span>正在答題：</span>
+              <strong id="test-question-num">第 1 / 10 題</strong>
+            </div>
+            <div class="test-score-running">
+              <span>當前得分：</span>
+              <strong id="test-score-txt">0 分</strong>
+            </div>
+          </div>
+
+          <div class="progress-bar-bg margin-v-15">
+            <div class="progress-bar-fill" id="test-progress-bar" style="width: 10%"></div>
+          </div>
+
+          <div class="question-container">
+            <div class="question-title-box">
+              <span class="question-tag" id="q-building-tag">行政大樓相關</span>
+              <h3 id="q-text">弘光科技大學的前身是什麼專科學校？</h3>
+            </div>
+
+            <div class="options-list" id="q-options-container">
+              <!-- Dynamically populated options -->
+              <button class="option-btn">選項 A</button>
+              <button class="option-btn">選項 B</button>
+              <button class="option-btn">選項 C</button>
+              <button class="option-btn">選項 D</button>
+            </div>
+          </div>
+
+          <div class="test-footer hidden" id="test-next-box">
+            <button id="btn-next-question" class="btn-primary">
+              下一題 <i class="fa-solid fa-arrow-right"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Part C: Test Results and Certificate -->
+        <div class="glass-card max-width-700 centered hidden" id="test-result-panel">
+          <div class="result-header text-center">
+            <div class="result-icon-box" id="result-icon">
+              <i class="fa-solid fa-award medal-gold"></i>
+            </div>
+            <h2 id="result-headline">恭喜通過導覽檢定！</h2>
+            <p id="result-sub">您的表現符合優秀校園導覽員之水準</p>
+          </div>
+
+          <!-- The certificate card -->
+          <div class="certificate-container" id="certificate-print">
+            <div class="cert-border">
+              <div class="cert-inner">
+                <i class="fa-solid fa-medal cert-badge"></i>
+                <h2>校園導覽員合格證書</h2>
+                <p class="cert-to">茲證明</p>
+                <h3 class="cert-name" id="cert-student-name">王大明</h3>
+                <p class="cert-text">
+                  學號 <span id="cert-student-id">11200123</span>，班級 <span id="cert-student-class">餐旅系一甲</span>，已於本系統完成弘光科技大學校園地標深度學習，並於導覽解說學術評量中取得：
+                </p>
+                <div class="cert-score-box">
+                  <span class="cert-score-lbl">測驗分數</span>
+                  <h1 class="cert-score-val" id="cert-score">90</h1>
+                  <span class="cert-grade" id="cert-grade">卓越導覽員</span>
+                </div>
+                <div class="cert-footer">
+                  <div class="cert-sign">
+                    <span class="sign-line"></span>
+                    <span class="sign-title">系統檢定認證主管</span>
+                  </div>
+                  <div class="cert-date">
+                    <span id="cert-date-txt">2026/05/23</span>
+                    <span class="date-title">核發日期</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="result-actions">
+            <button id="btn-restart-test" class="btn-secondary">
+              <i class="fa-solid fa-rotate-left"></i> 重新接受挑戰
+            </button>
+            <button id="btn-print-cert" class="btn-primary">
+              <i class="fa-solid fa-camera"></i> 下載/存取合格證書
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 4: Teacher Dashboard (Admin) -->
+      <section id="tab-admin" class="tab-content">
+        <div class="glass-card">
+          <div class="card-header-horizontal border-bottom-1 padding-bottom-20">
+            <div>
+              <h2><i class="fa-solid fa-chart-line text-glow-green"></i> 教師數據管理後台</h2>
+              <p class="card-desc">即時監控全班學生的校園大樓學習進度、評量分數與通過比例。</p>
+            </div>
+            <div class="admin-top-actions">
+              <button id="btn-export-csv" class="btn-secondary">
+                <i class="fa-solid fa-file-csv"></i> 匯出 CSV 檔
+              </button>
+              <button id="btn-admin-reset" class="btn-secondary btn-danger">
+                <i class="fa-solid fa-trash-can"></i> 重置所有紀錄
+              </button>
+            </div>
+          </div>
+
+          <!-- Quick Stats Row -->
+          <div class="stats-grid margin-v-20">
+            <div class="stat-box">
+              <span class="stat-val" id="admin-stat-total">0</span>
+              <span class="stat-lbl">登錄學生總數</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-val" id="admin-stat-avg">0.0 分</span>
+              <span class="stat-lbl">檢定平均分數</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-val" id="admin-stat-pass">0%</span>
+              <span class="stat-lbl">合格通過率</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-val" id="admin-stat-study">0 / 5</span>
+              <span class="stat-lbl">平均研讀景點數</span>
+            </div>
+          </div>
+
+          <!-- Search and filters -->
+          <div class="filters-row margin-v-15">
+            <div class="search-box-container">
+              <i class="fa-solid fa-magnifying-glass search-icon"></i>
+              <input type="text" id="admin-search" placeholder="搜尋學生姓名或學號...">
+            </div>
+            <div class="filter-select-container">
+              <select id="admin-filter-class">
+                <option value="all">所有班級 / 科系</option>
+                <!-- Dynamically populated classes -->
+              </select>
+            </div>
+          </div>
+
+          <!-- Students Data Table -->
+          <div class="table-container">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>學號</th>
+                  <th>姓名</th>
+                  <th>班級 / 科系</th>
+                  <th>研讀景點</th>
+                  <th>檢定分數</th>
+                  <th>評鑑等級</th>
+                  <th>最後更新時間</th>
+                </tr>
+              </thead>
+              <tbody id="admin-table-body">
+                <!-- Dynamically populated table records -->
+                <tr>
+                  <td colspan="7" class="text-center text-muted">正在載入雲端資料庫數據...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+      <p>© 2026 弘光科技大學校園導覽解說互動培訓系統. 版權所有. Powered by Google Firebase & GitHub Pages.</p>
+    </footer>
+  </div>
+
+  <!-- Admin Verification Password Modal -->
+  <div class="modal" id="admin-password-modal">
+    <div class="modal-content glass-card">
+      <div class="modal-header">
+        <h3><i class="fa-solid fa-lock icon-margin text-glow-green"></i> 進入後台權限驗證</h3>
+        <button class="modal-close" id="btn-close-modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p>此區域僅供指導教師與管理人員查看，請輸入管理密碼：</p>
+        <div class="input-group">
+          <input type="password" id="admin-password-input" placeholder="請輸入管理密碼 (預設為 hku888)" required>
+        </div>
+        <div id="password-error" class="error-text hidden">密碼錯誤！請重新輸入！</div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-verify-password" class="btn-primary btn-block">確認驗證</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HTML2Canvas Library via CDN (For Cert Download) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+  <!-- Custom JavaScript Logic -->
+  <script src="app.js"></script>
+</body>
+</html>
